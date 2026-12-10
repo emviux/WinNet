@@ -72,21 +72,25 @@ const VERIFICATION_MATRIX: Array<{
   },
 ];
 
-const WINDOWS_BUILD_COMMANDS = `# 1. Build Native .NET 8 LTS Service, Desktop Shell, and xUnit Tests (Windows 10/11 + .NET 8 SDK)
+const WINDOWS_BUILD_COMMANDS = `# Option A — One-Command GitHub Install (Windows 10/11 PowerShell)
+# Replace <YOUR_USERNAME>/<YOUR_REPO> with your GitHub repository path:
+& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1"))) -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
+
+# Option B — Manual Build (.NET 8 SDK + Node.js LTS on Windows 10/11)
 cd native
 dotnet test WinNetControl.sln
 dotnet publish WinNet.Service/WinNet.Service.csproj -c Release -r win-x64 --self-contained false
 dotnet publish WinNet.Desktop/WinNet.Desktop.csproj -c Release -r win-x64 --self-contained false
 
-# 2. Build Frontend Assets for WebView2 Hosting
+cd ..
 npm install && npm run build
 # Copy dist/ into native/WinNet.Desktop/bin/Release/net8.0-windows/wwwroot/
 
-# 3. Optional: Register Windows Service (Explicit Administrator Authorization Required)
+# Optional: Register Windows Service (Explicit Administrator Authorization Required)
 sc.exe create WinNetControlService binPath= "C:\\Program Files\\WinNetControl\\WinNet.Service.exe" start= demand
 sc.exe start WinNetControlService
 
-# 4. Optional: Build & Sign WFP Callout Driver (WDK + Visual Studio + EV Cert / Test Signing VM)
+# Optional: Build & Sign WFP Callout Driver (WDK + Visual Studio + EV Cert / Test Signing VM)
 # Open native/WinNet.Driver.Wfp/WinNetCallout.c in Visual Studio with WDK 10.0.22621+`;
 
 export function NativeSuiteView({

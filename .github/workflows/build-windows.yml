@@ -1,0 +1,58 @@
+name: Build & Package WinNet Control (Windows x64)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  release:
+    types: [ published ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup .NET 8 LTS SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript type-check & 20-point engine test suite
+        run: |
+          npm run lint
+          npx tsx tests/winnet.engine.test.ts
+
+      - name: Build frontend bundle
+        run: npm run build
+
+      - name: Run .NET 8 unit tests
+        run: dotnet test native/WinNetControl.sln --configuration Release
+
+      - name: Publish WinNet.Desktop & WinNet.Service (win-x64)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path release-bundle/service -Force | Out-Null
+          dotnet publish native/WinNet.Desktop/WinNet.Desktop.csproj -c Release -r win-x64 --self-contained false -o release-bundle
+          dotnet publish native/WinNet.Service/WinNet.Service.csproj -c Release -r win-x64 --self-contained false -o release-bundle/service
+          Copy-Item -Path dist -Destination release-bundle/wwwroot -Recurse -Force
+          Copy-Item -Path scripts/install-winnet.ps1 -Destination release-bundle/install-winnet.ps1 -Force
+          Compress-Archive -Path release-bundle/* -DestinationPath WinNetControl-win-x64.zip -Force
+
+      - name: Upload Windows x64 bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinNetControl-win-x64
+          path: WinNetControl-win-x64.zip

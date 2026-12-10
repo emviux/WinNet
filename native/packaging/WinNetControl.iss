@@ -5,7 +5,7 @@
 
 [Setup]
 AppName=WinNet Control
-AppVersion=1.0.0
+AppVersion=2.0.0
 AppPublisher=WinNet Control
 DefaultDirName={autopf}\WinNetControl
 DefaultGroupName=WinNet Control
