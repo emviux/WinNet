@@ -31,7 +31,7 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Install frontend dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: TypeScript type-check & 20-point engine test suite
         run: |
