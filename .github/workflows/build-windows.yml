@@ -47,8 +47,8 @@ jobs:
       - name: Publish WinNet.Desktop & WinNet.Service (win-x64)
         shell: pwsh
         run: |
-          dotnet publish native/WinNet.Desktop/WinNet.Desktop.csproj -c Release -r win-x64 --self-contained false
-          dotnet publish native/WinNet.Service/WinNet.Service.csproj -c Release -r win-x64 --self-contained false
+          dotnet publish native/WinNet.Desktop/WinNet.Desktop.csproj -c Release -r win-x64 --self-contained false -p:TargetPlatformVersion=10.0.19041.0
+          dotnet publish native/WinNet.Service/WinNet.Service.csproj -c Release -r win-x64 --self-contained false -p:TargetPlatformVersion=10.0.19041.0
 
           New-Item -ItemType Directory -Path release-bundle/service -Force | Out-Null
           Copy-Item -Path native/WinNet.Desktop/bin/Release/net8.0-windows/win-x64/publish/* -Destination release-bundle -Recurse -Force
