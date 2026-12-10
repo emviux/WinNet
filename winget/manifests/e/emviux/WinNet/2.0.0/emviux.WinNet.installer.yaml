@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
-PackageIdentifier: WinNetControl.WinNetControl
+PackageIdentifier: emviux.WinNet
 PackageVersion: 2.0.0
 Platform:
   - Windows.Desktop
@@ -18,6 +18,6 @@ Dependencies:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/emviux/WinNet/releases/download/v2.0.0/WinNetControl-Setup-x64.exe
-    InstallerSha256: <RUN_PUBLISH_WINGET_PS1_TO_STAMP_REAL_SHA256>
+    InstallerSha256: PLACEHOLDER
 ManifestType: installer
 ManifestVersion: 1.6.0

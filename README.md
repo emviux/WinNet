@@ -8,20 +8,20 @@
 
 ### Option 1: Install via WinGet (Fastest — 1 Command)
 
-Once published to the Windows Package Manager (`microsoft/winget-pkgs`), users install WinNet Control (including automatic `.NET 8 Desktop Runtime` and `WebView2` dependency resolution) with one command in **PowerShell** or **Command Prompt**:
+After Microsoft accepts the package into the Windows Package Manager (`microsoft/winget-pkgs`), users can install WinNet Control with:
 
 ```powershell
-winget install --id WinNetControl.WinNetControl -e
+winget install --id emviux.WinNet -e
 ```
 
 To update or uninstall later via WinGet:
 
 ```powershell
-winget upgrade --id WinNetControl.WinNetControl -e
-winget uninstall --id WinNetControl.WinNetControl -e
+winget upgrade --id emviux.WinNet -e
+winget uninstall --id emviux.WinNet -e
 ```
 
-> **Maintainer Note:** Microsoft's WinGet catalog requires a public GitHub Release hosting `WinNetControl-Setup-x64.exe` plus a one-time PR to `microsoft/winget-pkgs`. Everything needed is already included in this repo—see **[Enable `winget install` in 3 Steps](#enable-winget-install-for-your-github-repo-3-steps)** below.
+> **Status:** WinGet publication requires Microsoft’s review and merge of the generated manifest submission. Until then, use the GitHub Release installer.
 
 ---
 
@@ -65,62 +65,33 @@ npx tsx tests/winnet.engine.test.ts   # Runs the 20-point automated test suite
 
 ---
 
-## Enable `winget install` for `emviux/WinNet` (3 Steps)
+## Maintainer: publish to WinGet
 
-This repository already includes the automated Windows Release workflow (`.github/workflows/build-windows.yml`), Inno Setup script (`native/packaging/WinNetControl.iss`), WinGet v1.6.0 manifests (`winget/manifests/w/WinNetControl/WinNetControl/2.0.0/`), and SHA-256 publisher script (`scripts/publish-winget.ps1`).
+The tag workflow builds and tests the application, creates the GitHub Release assets, then stamps and validates the WinGet v1.6.0 manifests. The intended package ID is `emviux.WinNet`.
 
-1. **Push `main` and tag `v2.0.0`** — GitHub Actions automatically runs tests, compiles `WinNetControl-Setup-x64.exe`, generates `SHA256SUMS.txt`, and publishes the GitHub Release:
+1. Push a version tag. The existing `v2.0.0` tag has no assets, so rerun its workflow or create a later tag after merging these changes:
    ```bash
    git tag v2.0.0
    git push origin main --tags
    ```
-2. **Stamp the real Release SHA-256, validate, and submit the WinGet PR to Microsoft** from Windows PowerShell:
+2. After the release contains `WinNetControl-Setup-x64.exe`, stamp and validate the manifest locally:
    ```powershell
    .\scripts\publish-winget.ps1 -Version "2.0.0" -SubmitToWingetPkgs
    ```
-3. Once Microsoft's automated check merges the PR into `microsoft/winget-pkgs`, anyone on Windows 10/11 can install via:
+3. Submit the validated directory with `wingetcreate submit`. Microsoft must accept and merge the PR before users can install via:
    ```powershell
-   winget install --id WinNetControl.WinNetControl -e
+   winget install --id emviux.WinNet -e
    ```
 
 *(Want to test the WinGet manifest locally before submitting? Run `.\scripts\publish-winget.ps1 -Version "2.0.0"`, then `winget settings --enable LocalManifestFiles`, then `winget install --manifest .\winget\manifests\w\WinNetControl\WinNetControl\2.0.0`.)*
 
 ---
 
-## Optional: WFP Kernel Driver & Emergency Recovery
+## Current application scope
 
-- **WFP Callout Driver (`WinNetCallout.sys`)**: Required for transparent kernel-level TCP/UDP per-app redirection, Layer A VPN transport binding, and fail-closed kill-switches. Compile `/native/WinNet.Driver.Wfp/WinNetCallout.c` in Visual Studio with **WDK 10.0.22621+**. Use `bcdedit /set testsigning on` in an isolated VM for development, or EV Code Signing + Microsoft Hardware Dev Center attestation (WHQL) for production Windows.
-- **Instant Emergency Recovery** (removes all dynamic WFP filters and restores default Windows routing immediately):
-  ```powershell
-  sc.exe stop WinNetControlService; sc.exe stop WinNetCallout
-  ```
+The repository currently provides a React/Vite control console, local policy and diagnostics views, a .NET 8 desktop shell, a .NET 8 service project, and automated policy-engine tests. The UI includes adapter, VPN, application-routing, DNS, firewall, proxy, hosts, diagnostics, and native-suite views.
 
----
-
-## Key Capabilities
-
-### Two-Layer VPN & Per-Application Routing
-- **Layer A — VPN Transport Routing**: Controls which physical adapter(s) a VPN client (`Windscribe`, `WireGuard`, `OpenVPN`, `Windows Built-In`, or custom clients) uses to establish its outer connection to the VPN server, covering client executables, background services, and helpers with strict fail-closed binding or failover chains.
-- **Layer B — Application VPN & Split-Tunnel Routing**: Independently controls per-application network paths (`VpnRequired`, `VpnPreferred`, `VpnBypass`, `PhysicalAdapterOnly`, `Automatic`) so apps can be pinned to a VPN tunnel, bypassed directly onto Wi-Fi/Ethernet/USB Tethering, or blocked fail-closed when their assigned interface drops.
-- **Explicit Routing-Loop Prevention**: Prevents VPN client transport processes from ever being routed back into their own virtual tunnel adapter at policy evaluation, WFP filter compilation, and kernel callout layers.
-
-### Live Application Traffic Control
-- Dedicated **Running Applications** view with inline quick route policy switching (`Apply Live`) and real-time parent/child process visibility.
-- Protects against Windows PID-reuse race conditions by verifying `(PID + ProcessStartTimeUtc + Canonical Executable Path)` before applying live socket actions.
-- Transparently distinguishes saved local policies (`ConfigSavedPendingNative`) from kernel-enforced rules (`EnforcedNewConnectionsOnly`) and offers safe, non-destructive TCP socket reconnect (`SetTcpEntry` `MIB_TCP_STATE_DELETE_TCB`) without killing running applications.
-
-### Multi-Internet Transport & Bandwidth Modes
-1. **Mode 1 — Single Interface VPN**: Standard VPN tunnel over one physical adapter with strict binding or failover.
-2. **Mode 2 — Multi-Interface Flow Distribution**: Distributes independent sockets across physical links (`Weighted`, `RoundRobin`, `LowestLatency`, `LowestPacketLoss`, `AvailableCapacity`).
-3. **Mode 3 — True Multipath Bonding**: Explicitly requires a remote WinNet Multipath Aggregation Relay + Wintun virtual adapter; standard Windscribe/OpenVPN/WireGuard servers cannot natively bond single TCP/UDP streams.
-
-### Core Windows Networking Modules
-- Network Adapter Configuration (IPv4/IPv6, MTU, metric, metered status)
-- DNS & Live DNS-over-HTTPS (DoH) Diagnostics + IPv6/DNS Leak Auditing
-- System & Per-Application Proxy Controls
-- Windows Defender Firewall Rule Manager
-- Hosts File Manager & Repair Script Generator
-- Local-First JSON Backup/Restore with Automatic Schema v2 → v3 Migration
+The WFP driver source and advanced networking concepts in `docs/` are development material; they are not included in the installer and are not advertised here as completed end-user features.
 
 ---
 
@@ -132,7 +103,7 @@ This repository already includes the automated Windows Release workflow (`.githu
 | Desktop Host Shell | C# / `.NET 8 LTS` + Microsoft Edge WebView2 | `/native/WinNet.Desktop/` |
 | Privileged Windows Service | C# / `.NET 8 LTS` Worker Service + Named Pipe IPC + Loopback Bridge | `/native/WinNet.Service/` |
 | Shared Policy Core & Tests | C# / `.NET 8 LTS` + xUnit | `/native/WinNet.Core/`, `/native/WinNet.Tests/` |
-| Kernel Callout Driver | KMDF / Windows Filtering Platform (WFP) C Driver + INF | `/native/WinNet.Driver.Wfp/` |
+| Experimental driver source | Windows Filtering Platform C source and INF | `/native/WinNet.Driver.Wfp/` |
 | WinGet Package Manifests | WinGet v1.6.0 YAML + SHA-256 Publisher | `/winget/manifests/...`, `/scripts/publish-winget.ps1` |
 | One-Command Installer | PowerShell 5.1+ / PowerShell 7 | `/scripts/install-winnet.ps1` |
 | Desktop Setup Installer | Inno Setup 6 (`WinNetControl-Setup-x64.exe`) | `/native/packaging/WinNetControl.iss` |

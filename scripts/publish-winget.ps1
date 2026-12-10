@@ -18,30 +18,39 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version = "2.0.0",
 
-    [switch]$SubmitToWingetPkgs
+    [switch]$SubmitToWingetPkgs,
+
+    [switch]$PrepareOnly
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$manifestDir = Join-Path $PSScriptRoot "..\winget\manifests\w\WinNetControl\WinNetControl\$Version"
+$manifestDir = Join-Path $PSScriptRoot "..\winget\manifests\e\emviux\WinNet\$Version"
 if (-not (Test-Path $manifestDir)) {
     throw "Manifest directory not found: $manifestDir"
 }
 
-$installerUrl = "https://github.com/$Owner/$Repo/releases/download/v$Version/WinNetControl-Setup-x64.exe"
+$releaseTag = "v$Version"
+$installerUrl = "https://github.com/$Owner/$Repo/releases/download/$releaseTag/WinNetControl-Setup-x64.exe"
 $tempExe = Join-Path $env:TEMP "WinNetControl-Setup-x64-$Version.exe"
 
 Write-Host "==> Downloading release installer to compute verified SHA-256..." -ForegroundColor Cyan
 Write-Host "    URL: $installerUrl"
-Invoke-WebRequest -Uri $installerUrl -OutFile $tempExe -UseBasicParsing
+$headers = @{ Accept = 'application/vnd.github+json' }
+if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $($env:GITHUB_TOKEN)" }
+$release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Owner/$Repo/releases/tags/$releaseTag" -Headers $headers
+$asset = @($release.assets | Where-Object name -eq 'WinNetControl-Setup-x64.exe') | Select-Object -First 1
+if (-not $asset) { throw "GitHub Release $releaseTag exists but does not contain WinNetControl-Setup-x64.exe. Build and attach the installer before publishing WinGet." }
+Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $tempExe -Headers $headers -UseBasicParsing
+if ((Get-Item $tempExe).Length -lt 1024) { throw "Downloaded installer is unexpectedly small; refusing to hash or publish it." }
 
 $sha256 = (Get-FileHash -Path $tempExe -Algorithm SHA256).Hash.ToUpperInvariant()
 Remove-Item -Path $tempExe -Force
 Write-Host "    [OK] SHA-256: $sha256" -ForegroundColor Green
 
-$installerManifest = Join-Path $manifestDir "WinNetControl.WinNetControl.installer.yaml"
-$localeManifest = Join-Path $manifestDir "WinNetControl.WinNetControl.locale.en-US.yaml"
+$installerManifest = Join-Path $manifestDir "emviux.WinNet.installer.yaml"
+$localeManifest = Join-Path $manifestDir "emviux.WinNet.locale.en-US.yaml"
 
 $installerText = Get-Content -Path $installerManifest -Raw
 $installerText = $installerText -replace 'https://github\.com/[^/]+/[^/]+/releases/download/v[0-9.]+/WinNetControl-Setup-x64\.exe', $installerUrl
@@ -64,6 +73,8 @@ if (Get-Command winget -ErrorAction SilentlyContinue) {
     Write-Host "    [OK] Manifest passed winget validation." -ForegroundColor Green
 }
 
+if ($PrepareOnly) { return }
+
 if ($SubmitToWingetPkgs) {
     if (-not (Get-Command wingetcreate -ErrorAction SilentlyContinue)) {
         Write-Host "==> Installing Microsoft WingetCreate via winget..." -ForegroundColor Cyan
@@ -71,8 +82,9 @@ if ($SubmitToWingetPkgs) {
     }
     Write-Host "==> Submitting PR to microsoft/winget-pkgs..." -ForegroundColor Cyan
     & wingetcreate submit $manifestDir
+    if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit failed." }
 } else {
-    Write-Host "`nNext step to make 'winget install WinNetControl.WinNetControl' live globally:" -ForegroundColor White
+    Write-Host "`nNext step to make 'winget install emviux.WinNet' live globally:" -ForegroundColor White
     Write-Host "  winget install Microsoft.WingetCreate" -ForegroundColor Yellow
     Write-Host "  wingetcreate submit `"$manifestDir`"" -ForegroundColor Yellow
     Write-Host "`nOr test installing locally right now:" -ForegroundColor White
