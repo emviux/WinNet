@@ -1,0 +1,45 @@
+; WinNetCallout.inf — WFP Kernel Callout Driver Installation Manifest
+; Requires WDK build + EV Code Signing / Microsoft Attestation Signing before deployment.
+; Do NOT install silently on production machines without explicit Administrator consent.
+
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = WFPCALLOUTS
+ClassGuid   = {57465043-616C-6C6F-7574-5F636C617373}
+Provider    = %ManufacturerName%
+DriverVer   = 12/10/2026,1.0.0.0
+CatalogFile = WinNetCallout.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[DefaultInstall.NTamd64]
+OptionDesc = %ServiceDesc%
+CopyFiles  = WinNetCallout.DriverFiles
+
+[DefaultInstall.NTamd64.Services]
+AddService = %ServiceName%,,WinNetCallout.Service
+
+[DefaultUninstall.NTamd64]
+LegacyUninstall = 1
+DelFiles = WinNetCallout.DriverFiles
+
+[DefaultUninstall.NTamd64.Services]
+DelService = %ServiceName%,0x200
+
+[WinNetCallout.DriverFiles]
+WinNetCallout.sys
+
+[WinNetCallout.Service]
+DisplayName   = %ServiceName%
+Description   = %ServiceDesc%
+ServiceType   = 1 ; SERVICE_KERNEL_DRIVER
+StartType     = 3 ; SERVICE_DEMAND_START
+ErrorControl  = 1 ; SERVICE_ERROR_NORMAL
+ServiceBinary = %12%\WinNetCallout.sys
+
+[Strings]
+ManufacturerName = "WinNet Control"
+ServiceName      = "WinNetCallout"
+ServiceDesc      = "WinNet Control WFP Per-Application Redirect Callout Driver"

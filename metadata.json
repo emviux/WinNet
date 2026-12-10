@@ -1,0 +1,6 @@
+{
+  "name": "WinNet Control",
+  "description": "Sleek dark-mode Windows Internet Management suite with per-application network routing, adapter IPv4/IPv6 configuration, DNS and DoH diagnostics, firewall and hosts management, multipath distribution, and native Windows service architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
