@@ -27,36 +27,36 @@ winget uninstall --id WinNetControl.WinNetControl -e
 
 ### Option 2: Direct Installer Download from GitHub Releases (`.exe`)
 
-1. Open the **[Releases](https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases)** page on GitHub.
+1. Open the **[Releases](https://github.com/emviux/WinNet/releases)** page on GitHub.
 2. Download **`WinNetControl-Setup-x64.exe`** (and optionally verify it against `SHA256SUMS.txt`).
 3. Run the installer. Registering `WinNetControlService` is an **opt-in checkbox** (unchecked by default); no kernel driver is ever auto-installed.
 
 ---
 
-### Option 3: One-Command PowerShell Install from Source (Before WinGet PR Approval)
+### Option 3: One-Command PowerShell Install from GitHub (Works Immediately)
 
-Replace `<YOUR_USERNAME>/<YOUR_REPO>` with your GitHub repository path and run in **PowerShell** (auto-installs Git, Node.js LTS, and `.NET 8 SDK` via `winget` if missing):
+Run this single command in **PowerShell** on Windows 10/11 (auto-installs Git, Node.js LTS, and `.NET 8 SDK` via `winget` if missing, builds the desktop app, and adds Start Menu + Desktop shortcuts):
 
 ```powershell
-& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1"))) -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
+& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1"))) -AutoInstallPrereqs
 ```
 
 #### Security-First Alternative (Download & Inspect Before Running)
 ```powershell
-irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1" -OutFile "$env:TEMP\install-winnet.ps1"
+irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1" -OutFile "$env:TEMP\install-winnet.ps1"
 notepad "$env:TEMP\install-winnet.ps1"
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet.ps1" -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet.ps1" -AutoInstallPrereqs
 ```
 
-**Useful Flags:** `-WebOnly` (browser console only, no .NET SDK), `-InstallService` (explicit Administrator service registration), `-InstallDir "D:\Tools\WinNetControl"`, `-Uninstall`.
+**Useful Flags:** `-LocalSource` (install from already-cloned folder), `-WebOnly` (browser console only, no .NET SDK), `-InstallService` (explicit Administrator service registration), `-InstallDir "D:\Tools\WinNetControl"`, `-Uninstall`.
 
 ---
 
 ### Option 4: Manual Clone & Web Console Quick Start (Any OS)
 
 ```bash
-git clone https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
-cd <YOUR_REPO>
+git clone https://github.com/emviux/WinNet.git
+cd WinNet
 npm install
 npm run dev                           # Starts the control console on http://localhost:3000
 npm run lint                          # Strict TypeScript check (tsc --noEmit)
@@ -65,27 +65,25 @@ npx tsx tests/winnet.engine.test.ts   # Runs the 20-point automated test suite
 
 ---
 
-## Enable `winget install` for Your GitHub Repo (3 Steps)
+## Enable `winget install` for `emviux/WinNet` (3 Steps)
 
-This repository already contains the automated Windows Release workflow (`.github/workflows/build-windows.yml`), Inno Setup script (`native/packaging/WinNetControl.iss`), WinGet v1.6.0 manifests (`winget/manifests/w/WinNetControl/WinNetControl/2.0.0/`), and SHA-256 publisher script (`scripts/publish-winget.ps1`).
+This repository already includes the automated Windows Release workflow (`.github/workflows/build-windows.yml`), Inno Setup script (`native/packaging/WinNetControl.iss`), WinGet v1.6.0 manifests (`winget/manifests/w/WinNetControl/WinNetControl/2.0.0/`), and SHA-256 publisher script (`scripts/publish-winget.ps1`).
 
-1. **Push a version tag to GitHub** — GitHub Actions automatically tests, builds, compiles `WinNetControl-Setup-x64.exe`, generates `SHA256SUMS.txt`, and publishes a GitHub Release:
+1. **Push `main` and tag `v2.0.0`** — GitHub Actions automatically runs tests, compiles `WinNetControl-Setup-x64.exe`, generates `SHA256SUMS.txt`, and publishes the GitHub Release:
    ```bash
    git tag v2.0.0
    git push origin main --tags
    ```
-2. **Stamp the real Release URL & SHA-256 and validate the WinGet manifest** on Windows PowerShell:
+2. **Stamp the real Release SHA-256, validate, and submit the WinGet PR to Microsoft** from Windows PowerShell:
    ```powershell
-   .\scripts\publish-winget.ps1 -Owner "<YOUR_USERNAME>" -Repo "<YOUR_REPO>" -Version "2.0.0"
+   .\scripts\publish-winget.ps1 -Version "2.0.0" -SubmitToWingetPkgs
    ```
-3. **Submit to `microsoft/winget-pkgs`** (one command via Microsoft's official `wingetcreate` CLI — or pass `-SubmitToWingetPkgs` in Step 2):
+3. Once Microsoft's automated check merges the PR into `microsoft/winget-pkgs`, anyone on Windows 10/11 can install via:
    ```powershell
-   winget install Microsoft.WingetCreate
-   wingetcreate submit .\winget\manifests\w\WinNetControl\WinNetControl\2.0.0
+   winget install --id WinNetControl.WinNetControl -e
    ```
-   Once Microsoft's automated validation bot merges the PR, `winget install --id WinNetControl.WinNetControl -e` works worldwide for every Windows 10/11 user.
 
-*(Want to test the WinGet manifest locally before submitting? Run `winget settings --enable LocalManifestFiles` followed by `winget install --manifest .\winget\manifests\w\WinNetControl\WinNetControl\2.0.0`.)*
+*(Want to test the WinGet manifest locally before submitting? Run `.\scripts\publish-winget.ps1 -Version "2.0.0"`, then `winget settings --enable LocalManifestFiles`, then `winget install --manifest .\winget\manifests\w\WinNetControl\WinNetControl\2.0.0`.)*
 
 ---
 

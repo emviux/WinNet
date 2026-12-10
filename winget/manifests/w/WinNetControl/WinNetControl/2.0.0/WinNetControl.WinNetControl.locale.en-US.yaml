@@ -3,10 +3,10 @@ PackageIdentifier: WinNetControl.WinNetControl
 PackageVersion: 2.0.0
 PackageLocale: en-US
 Publisher: WinNet Control
-PublisherUrl: https://github.com/<YOUR_USERNAME>/<YOUR_REPO>
-PublisherSupportUrl: https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/issues
+PublisherUrl: https://github.com/emviux/WinNet
+PublisherSupportUrl: https://github.com/emviux/WinNet/issues
 PackageName: WinNet Control
-PackageUrl: https://github.com/<YOUR_USERNAME>/<YOUR_REPO>
+PackageUrl: https://github.com/emviux/WinNet
 License: Apache-2.0
 ShortDescription: Windows internet management, VPN-aware two-layer routing, and live application traffic control.
 Description: >-
@@ -22,6 +22,6 @@ Tags:
   - firewall
   - dns
   - windows
-ReleaseNotesUrl: https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases/tag/v2.0.0
+ReleaseNotesUrl: https://github.com/emviux/WinNet/releases/tag/v2.0.0
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

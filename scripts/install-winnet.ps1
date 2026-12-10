@@ -15,19 +15,19 @@
 
 .EXAMPLE
     # Standard Desktop App Install (User-space, no Administrator rights required)
-    .\install-winnet.ps1 -RepoUrl "https://github.com/OWNER/REPO.git"
+    .\install-winnet.ps1
 
 .EXAMPLE
     # Auto-install missing prerequisites (Git, Node.js LTS, .NET 8 SDK) via winget
-    .\install-winnet.ps1 -RepoUrl "https://github.com/OWNER/REPO.git" -AutoInstallPrereqs
+    .\install-winnet.ps1 -AutoInstallPrereqs
 
 .EXAMPLE
     # Web Console Only (No .NET 8 SDK required)
-    .\install-winnet.ps1 -RepoUrl "https://github.com/OWNER/REPO.git" -WebOnly
+    .\install-winnet.ps1 -WebOnly
 
 .EXAMPLE
     # Also register the native Windows Management Service (Run PowerShell as Administrator)
-    .\install-winnet.ps1 -RepoUrl "https://github.com/OWNER/REPO.git" -InstallService
+    .\install-winnet.ps1 -InstallService
 
 .EXAMPLE
     # Clean Uninstall (preserves your exported JSON backups)
@@ -36,9 +36,10 @@
 
 [CmdletBinding()]
 param(
-    [string]$RepoUrl = "https://github.com/<YOUR_USERNAME>/winnet-control.git",
+    [string]$RepoUrl = "https://github.com/emviux/WinNet.git",
     [string]$Branch = "main",
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "WinNetControl"),
+    [switch]$LocalSource,
     [switch]$AutoInstallPrereqs,
     [switch]$WebOnly,
     [switch]$InstallService,
@@ -72,11 +73,8 @@ function Test-IsAdministrator {
 
 function Assert-ValidRepoUrl {
     param([string]$Url)
-    if ($Url -match "<YOUR_USERNAME>" -or $Url -match "<YOUR_REPO>") {
-        throw "Replace '<YOUR_USERNAME>' in -RepoUrl with your actual GitHub repository URL (e.g. https://github.com/yourname/winnet-control.git)."
-    }
     if ($Url -notmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$') {
-        throw "Invalid -RepoUrl '$Url'. Only standard HTTPS GitHub repository URLs (https://github.com/owner/repo.git) are permitted."
+        throw "Invalid -RepoUrl '$Url'. Only standard HTTPS GitHub repository URLs (e.g. https://github.com/emviux/WinNet.git) are permitted."
     }
 }
 
@@ -179,15 +177,19 @@ Write-Host "============================================================" -Foreg
 Write-Host "  WinNet Control — Windows GitHub Installer" -ForegroundColor White
 Write-Host "============================================================" -ForegroundColor DarkCyan
 
-Assert-ValidRepoUrl -Url $RepoUrl
-Assert-ValidBranch -BranchName $Branch
+if (-not $LocalSource) {
+    Assert-ValidRepoUrl -Url $RepoUrl
+    Assert-ValidBranch -BranchName $Branch
+}
 
 if ($InstallService -and -not (Test-IsAdministrator)) {
     throw "-InstallService requires an Administrator PowerShell window. Right-click PowerShell -> 'Run as administrator' and re-run."
 }
 
 Write-Step "Checking prerequisites..."
-Ensure-Tool -CommandName "git" -DisplayName "Git" -WingetId "Git.Git" -DownloadUrl "https://git-scm.com/download/win"
+if (-not $LocalSource) {
+    Ensure-Tool -CommandName "git" -DisplayName "Git" -WingetId "Git.Git" -DownloadUrl "https://git-scm.com/download/win"
+}
 Ensure-Tool -CommandName "node" -DisplayName "Node.js (LTS)" -WingetId "OpenJS.NodeJS.LTS" -DownloadUrl "https://nodejs.org/"
 Ensure-Tool -CommandName "npm" -DisplayName "npm" -WingetId "OpenJS.NodeJS.LTS" -DownloadUrl "https://nodejs.org/"
 
@@ -205,13 +207,22 @@ if (-not $WebOnly) {
     Write-Ok ".NET 8 SDK verified."
 }
 
-$sourceDir = Join-Path $InstallDir "src"
+$sourceDir = if ($LocalSource) {
+    (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+} else {
+    Join-Path $InstallDir "src"
+}
 $appDir = Join-Path $InstallDir "app"
 $serviceDir = Join-Path $appDir "service"
 
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 
-if (Test-Path (Join-Path $sourceDir ".git")) {
+if ($LocalSource) {
+    if (-not (Test-Path (Join-Path $sourceDir "package.json"))) {
+        throw "Local source folder '$sourceDir' does not contain package.json."
+    }
+    Write-Ok "Using local project folder: $sourceDir"
+} elseif (Test-Path (Join-Path $sourceDir ".git")) {
     Write-Step "Updating existing WinNet Control clone in $sourceDir..."
     Push-Location $sourceDir
     try {
@@ -221,11 +232,12 @@ if (Test-Path (Join-Path $sourceDir ".git")) {
     } finally {
         Pop-Location
     }
+    Write-Ok "Repository synced."
 } else {
     Write-Step "Cloning WinNet Control from $RepoUrl ($Branch)..."
     & git clone --depth 1 --branch $Branch $RepoUrl $sourceDir
+    Write-Ok "Repository synced."
 }
-Write-Ok "Repository synced."
 
 Write-Step "Installing frontend packages and building control console..."
 Push-Location $sourceDir

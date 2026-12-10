@@ -4,18 +4,16 @@
     and validates it locally before submitting to microsoft/winget-pkgs.
 
 .EXAMPLE
-    .\scripts\publish-winget.ps1 -Owner "yourname" -Repo "winnet-control" -Version "2.0.0"
+    .\scripts\publish-winget.ps1 -Version "2.0.0" -SubmitToWingetPkgs
 #>
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
     [ValidatePattern('^[A-Za-z0-9_.-]+$')]
-    [string]$Owner,
+    [string]$Owner = "emviux",
 
-    [Parameter(Mandatory = $true)]
     [ValidatePattern('^[A-Za-z0-9_.-]+$')]
-    [string]$Repo,
+    [string]$Repo = "WinNet",
 
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version = "2.0.0",
@@ -51,7 +49,8 @@ $installerText = $installerText -replace 'InstallerSha256:\s*.*', "InstallerSha2
 Set-Content -Path $installerManifest -Value $installerText -NoNewline
 
 $localeText = Get-Content -Path $localeManifest -Raw
-$localeText = $localeText -replace 'https://github\.com/<YOUR_USERNAME>/<YOUR_REPO>', "https://github.com/$Owner/$Repo"
+$localeText = $localeText -replace 'https://github\.com/[^/\s]+/[^/\s]+', "https://github.com/$Owner/$Repo"
+$localeText = $localeText -replace 'releases/tag/v[0-9.]+', "releases/tag/v$Version"
 Set-Content -Path $localeManifest -Value $localeText -NoNewline
 
 Write-Host "==> Manifests updated in $manifestDir" -ForegroundColor Green
