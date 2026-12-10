@@ -6,23 +6,22 @@
 
 ## Install from GitHub (Windows 10/11)
 
-> **Before running:** Replace `<YOUR_USERNAME>/<YOUR_REPO>` below with your GitHub repository path (for example, `myname/winnet-control`).
 
 ### Option 1: One-Command PowerShell Install (Recommended)
 
 Open **PowerShell** on Windows 10/11 and run **one command** to clone, build, verify tests, install into `%LOCALAPPDATA%\WinNetControl`, and create Start Menu + Desktop shortcuts (auto-installs Git, Node.js LTS, and .NET 8 SDK via `winget` if missing):
 
 ```powershell
-& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1"))) -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
+& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1"))) -RepoUrl "https://github.com/emviux/WinNet.git" -AutoInstallPrereqs
 ```
 
 #### Security-First Alternative (Download & Inspect Before Running)
 If you prefer to review the installer script before executing it:
 
 ```powershell
-irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1" -OutFile "$env:TEMP\install-winnet.ps1"
+irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1" -OutFile "$env:TEMP\install-winnet.ps1"
 notepad "$env:TEMP\install-winnet.ps1"
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet.ps1" -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet.ps1" -RepoUrl "https://github.com/emviux/WinNet.git" -AutoInstallPrereqs
 ```
 
 #### Common Installer Flags
