@@ -4,51 +4,55 @@
 
 ---
 
-## Install from GitHub (Windows 10/11)
+## Install on Windows 10/11
 
+### Option 1: Install via WinGet (Fastest — 1 Command)
 
-### Option 1: One-Command PowerShell Install (Recommended)
-
-Open **PowerShell** on Windows 10/11 and run **one command** to clone, build, verify tests, install into `%LOCALAPPDATA%\WinNetControl`, and create Start Menu + Desktop shortcuts (auto-installs Git, Node.js LTS, and .NET 8 SDK via `winget` if missing):
+Once published to the Windows Package Manager (`microsoft/winget-pkgs`), users install WinNet Control (including automatic `.NET 8 Desktop Runtime` and `WebView2` dependency resolution) with one command in **PowerShell** or **Command Prompt**:
 
 ```powershell
-& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1"))) -RepoUrl "https://github.com/emviux/WinNet.git" -AutoInstallPrereqs
+winget install --id WinNetControl.WinNetControl -e
+```
+
+To update or uninstall later via WinGet:
+
+```powershell
+winget upgrade --id WinNetControl.WinNetControl -e
+winget uninstall --id WinNetControl.WinNetControl -e
+```
+
+> **Maintainer Note:** Microsoft's WinGet catalog requires a public GitHub Release hosting `WinNetControl-Setup-x64.exe` plus a one-time PR to `microsoft/winget-pkgs`. Everything needed is already included in this repo—see **[Enable `winget install` in 3 Steps](#enable-winget-install-for-your-github-repo-3-steps)** below.
+
+---
+
+### Option 2: Direct Installer Download from GitHub Releases (`.exe`)
+
+1. Open the **[Releases](https://github.com/<YOUR_USERNAME>/<YOUR_REPO>/releases)** page on GitHub.
+2. Download **`WinNetControl-Setup-x64.exe`** (and optionally verify it against `SHA256SUMS.txt`).
+3. Run the installer. Registering `WinNetControlService` is an **opt-in checkbox** (unchecked by default); no kernel driver is ever auto-installed.
+
+---
+
+### Option 3: One-Command PowerShell Install from Source (Before WinGet PR Approval)
+
+Replace `<YOUR_USERNAME>/<YOUR_REPO>` with your GitHub repository path and run in **PowerShell** (auto-installs Git, Node.js LTS, and `.NET 8 SDK` via `winget` if missing):
+
+```powershell
+& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1"))) -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
 ```
 
 #### Security-First Alternative (Download & Inspect Before Running)
-If you prefer to review the installer script before executing it:
-
 ```powershell
-irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1" -OutFile "$env:TEMP\install-winnet.ps1"
+irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1" -OutFile "$env:TEMP\install-winnet.ps1"
 notepad "$env:TEMP\install-winnet.ps1"
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet.ps1" -RepoUrl "https://github.com/emviux/WinNet.git" -AutoInstallPrereqs
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet.ps1" -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
 ```
 
-#### Common Installer Flags
-- **Web Console Only (no `.NET 8 SDK` needed):** add `-WebOnly`
-- **Also Register the Native Windows Service (Admin PowerShell required):** add `-InstallService`
-- **Custom Install Folder:** add `-InstallDir "D:\Tools\WinNetControl"`
-- **Uninstall Cleanly (keeps your exported JSON backups):**
-  ```powershell
-  & "$env:LOCALAPPDATA\WinNetControl\src\scripts\install-winnet.ps1" -Uninstall
-  ```
-
-> **Safe-by-Default Guarantee:** Running the standard installer **never** installs kernel drivers, **never** enables Windows Test Signing, and **never** registers privileged background services without your explicit `-InstallService` flag and Administrator approval.
+**Useful Flags:** `-WebOnly` (browser console only, no .NET SDK), `-InstallService` (explicit Administrator service registration), `-InstallDir "D:\Tools\WinNetControl"`, `-Uninstall`.
 
 ---
 
-### Option 2: Download Prebuilt Windows Bundle from GitHub Actions / Releases
-
-This repository includes an automated GitHub Actions workflow (`.github/workflows/build-windows.yml`). Whenever code is pushed to `main` or a Release is published:
-1. Open the **Actions** (or **Releases**) tab on GitHub.
-2. Download **`WinNetControl-win-x64.zip`** (or `WinNetControl-Setup-x64.exe` if compiled with Inno Setup).
-3. Extract the ZIP and double-click **`WinNet.Desktop.exe`** (requires [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) and Microsoft Edge WebView2, which is built into Windows 11).
-
----
-
-### Option 3: Manual Clone & Web Console Quick Start (Any OS)
-
-If you just want to run the web control console and automated test suite locally without building the native desktop shell:
+### Option 4: Manual Clone & Web Console Quick Start (Any OS)
 
 ```bash
 git clone https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
@@ -61,21 +65,37 @@ npx tsx tests/winnet.engine.test.ts   # Runs the 20-point automated test suite
 
 ---
 
-### Option 4: Optional Native Service & WFP Kernel Driver Setup (Advanced)
+## Enable `winget install` for Your GitHub Repo (3 Steps)
 
-1. **Register Native Windows Service (`WinNet.Service`)** — run PowerShell **as Administrator**:
-   ```powershell
-   & "$env:LOCALAPPDATA\WinNetControl\src\scripts\install-winnet.ps1" -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -InstallService
+This repository already contains the automated Windows Release workflow (`.github/workflows/build-windows.yml`), Inno Setup script (`native/packaging/WinNetControl.iss`), WinGet v1.6.0 manifests (`winget/manifests/w/WinNetControl/WinNetControl/2.0.0/`), and SHA-256 publisher script (`scripts/publish-winget.ps1`).
+
+1. **Push a version tag to GitHub** — GitHub Actions automatically tests, builds, compiles `WinNetControl-Setup-x64.exe`, generates `SHA256SUMS.txt`, and publishes a GitHub Release:
+   ```bash
+   git tag v2.0.0
+   git push origin main --tags
    ```
-2. **Build & Sign WFP Kernel Callout Driver (`WinNetCallout.sys`)** — required for transparent kernel-level TCP/UDP per-app redirection, Layer A VPN transport binding, and fail-closed kill-switches:
-   - Open `/native/WinNet.Driver.Wfp/WinNetCallout.c` in Visual Studio with **WDK 10.0.22621+**.
-   - **Isolated Dev VM:** Enable test signing (`bcdedit /set testsigning on`) and install your test-signed build.
-   - **Production Windows 10/11:** Sign with an EV Code Signing certificate and complete Microsoft Hardware Dev Center attestation (WHQL).
-3. **Instant Emergency Recovery (Restores Default Windows Routing):**
+2. **Stamp the real Release URL & SHA-256 and validate the WinGet manifest** on Windows PowerShell:
    ```powershell
-   sc.exe stop WinNetControlService; sc.exe stop WinNetCallout
+   .\scripts\publish-winget.ps1 -Owner "<YOUR_USERNAME>" -Repo "<YOUR_REPO>" -Version "2.0.0"
    ```
-   All WFP filters live in a non-boot-time sublayer, so stopping the service/driver immediately removes dynamic rules without reboot locks.
+3. **Submit to `microsoft/winget-pkgs`** (one command via Microsoft's official `wingetcreate` CLI — or pass `-SubmitToWingetPkgs` in Step 2):
+   ```powershell
+   winget install Microsoft.WingetCreate
+   wingetcreate submit .\winget\manifests\w\WinNetControl\WinNetControl\2.0.0
+   ```
+   Once Microsoft's automated validation bot merges the PR, `winget install --id WinNetControl.WinNetControl -e` works worldwide for every Windows 10/11 user.
+
+*(Want to test the WinGet manifest locally before submitting? Run `winget settings --enable LocalManifestFiles` followed by `winget install --manifest .\winget\manifests\w\WinNetControl\WinNetControl\2.0.0`.)*
+
+---
+
+## Optional: WFP Kernel Driver & Emergency Recovery
+
+- **WFP Callout Driver (`WinNetCallout.sys`)**: Required for transparent kernel-level TCP/UDP per-app redirection, Layer A VPN transport binding, and fail-closed kill-switches. Compile `/native/WinNet.Driver.Wfp/WinNetCallout.c` in Visual Studio with **WDK 10.0.22621+**. Use `bcdedit /set testsigning on` in an isolated VM for development, or EV Code Signing + Microsoft Hardware Dev Center attestation (WHQL) for production Windows.
+- **Instant Emergency Recovery** (removes all dynamic WFP filters and restores default Windows routing immediately):
+  ```powershell
+  sc.exe stop WinNetControlService; sc.exe stop WinNetCallout
+  ```
 
 ---
 
@@ -115,17 +135,10 @@ npx tsx tests/winnet.engine.test.ts   # Runs the 20-point automated test suite
 | Privileged Windows Service | C# / `.NET 8 LTS` Worker Service + Named Pipe IPC + Loopback Bridge | `/native/WinNet.Service/` |
 | Shared Policy Core & Tests | C# / `.NET 8 LTS` + xUnit | `/native/WinNet.Core/`, `/native/WinNet.Tests/` |
 | Kernel Callout Driver | KMDF / Windows Filtering Platform (WFP) C Driver + INF | `/native/WinNet.Driver.Wfp/` |
+| WinGet Package Manifests | WinGet v1.6.0 YAML + SHA-256 Publisher | `/winget/manifests/...`, `/scripts/publish-winget.ps1` |
 | One-Command Installer | PowerShell 5.1+ / PowerShell 7 | `/scripts/install-winnet.ps1` |
-| Desktop Setup Installer | Inno Setup 6 | `/native/packaging/WinNetControl.iss` |
-| Automated Windows CI Build | GitHub Actions (`windows-latest`) | `/.github/workflows/build-windows.yml` |
-
----
-
-## Publishing a Release Installer (For Maintainers)
-
-1. Push this repository to GitHub (GitHub Actions will automatically verify tests and build `WinNetControl-win-x64.zip`).
-2. Update `<YOUR_USERNAME>/<YOUR_REPO>` in `README.md` and the default `-RepoUrl` in `scripts/install-winnet.ps1` to your live GitHub repo URL.
-3. Optional: To build a single-file `.exe` setup wizard on Windows, open `/native/packaging/WinNetControl.iss` in [Inno Setup 6](https://jrsoftware.org/isinfo.php) after running `install-winnet.ps1` and upload `WinNetControl-Setup-x64.exe` to **GitHub Releases**.
+| Desktop Setup Installer | Inno Setup 6 (`WinNetControl-Setup-x64.exe`) | `/native/packaging/WinNetControl.iss` |
+| Automated Windows CI/Release | GitHub Actions (`windows-latest`) | `/.github/workflows/build-windows.yml` |
 
 ---
 

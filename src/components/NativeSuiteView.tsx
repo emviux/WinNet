@@ -72,11 +72,16 @@ const VERIFICATION_MATRIX: Array<{
   },
 ];
 
-const WINDOWS_BUILD_COMMANDS = `# Option A — One-Command GitHub Install (Windows 10/11 PowerShell)
-# Replace <YOUR_USERNAME>/<YOUR_REPO> with your GitHub repository path:
+const WINDOWS_BUILD_COMMANDS = `# Option 1 — Install via WinGet (after publishing GitHub Release + WinGet manifest)
+winget install --id WinNetControl.WinNetControl -e
+
+# Option 2 — Publish WinGet Manifest from Your GitHub Release (Maintainers)
+.\\scripts\\publish-winget.ps1 -Owner "<YOUR_USERNAME>" -Repo "<YOUR_REPO>" -Version "2.0.0" -SubmitToWingetPkgs
+
+# Option 3 — One-Command GitHub Source Install (Windows 10/11 PowerShell)
 & ([scriptblock]::Create((irm "https://raw.githubusercontent.com/<YOUR_USERNAME>/<YOUR_REPO>/main/scripts/install-winnet.ps1"))) -RepoUrl "https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git" -AutoInstallPrereqs
 
-# Option B — Manual Build (.NET 8 SDK + Node.js LTS on Windows 10/11)
+# Option 4 — Manual Build (.NET 8 SDK + Node.js LTS on Windows 10/11)
 cd native
 dotnet test WinNetControl.sln
 dotnet publish WinNet.Service/WinNet.Service.csproj -c Release -r win-x64 --self-contained false
