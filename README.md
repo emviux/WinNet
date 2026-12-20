@@ -33,22 +33,24 @@ winget uninstall --id emviux.WinNet -e
 
 ---
 
-### Option 3: One-Command PowerShell Install from GitHub (Works Immediately)
+### Option 3: One-Command PowerShell Install from GitHub (Recommended)
 
-Run this single command in **PowerShell** on Windows 10/11 (auto-installs Git, Node.js LTS, and `.NET 8 SDK` via `winget` if missing, builds the desktop app, and adds Start Menu + Desktop shortcuts):
+Run this single command in **PowerShell** on Windows 10/11. It downloads the latest published installer, verifies its SHA-256 checksum, and launches the setup wizard. No Git, Node.js, or .NET SDK is required:
 
 ```powershell
-& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1"))) -AutoInstallPrereqs
+& ([scriptblock]::Create((irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-release.ps1")))
 ```
+
+To install a specific release, add `-Version 2.0.0` after the closing `)))`.
 
 #### Security-First Alternative (Download & Inspect Before Running)
 ```powershell
-irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-winnet.ps1" -OutFile "$env:TEMP\install-winnet.ps1"
-notepad "$env:TEMP\install-winnet.ps1"
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet.ps1" -AutoInstallPrereqs
+irm "https://raw.githubusercontent.com/emviux/WinNet/main/scripts/install-release.ps1" -OutFile "$env:TEMP\install-winnet-release.ps1"
+notepad "$env:TEMP\install-winnet-release.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-winnet-release.ps1"
 ```
 
-**Useful Flags:** `-LocalSource` (install from already-cloned folder), `-WebOnly` (browser console only, no .NET SDK), `-InstallService` (explicit Administrator service registration), `-InstallDir "D:\Tools\WinNetControl"`, `-Uninstall`.
+For source builds and development, use `scripts/install-winnet.ps1`; it supports `-LocalSource`, `-WebOnly`, `-InstallService`, `-InstallDir`, and `-Uninstall`.
 
 ---
 
@@ -105,7 +107,8 @@ The WFP driver source and advanced networking concepts in `docs/` are developmen
 | Shared Policy Core & Tests | C# / `.NET 8 LTS` + xUnit | `/native/WinNet.Core/`, `/native/WinNet.Tests/` |
 | Experimental driver source | Windows Filtering Platform C source and INF | `/native/WinNet.Driver.Wfp/` |
 | WinGet Package Manifests | WinGet v1.6.0 YAML + SHA-256 Publisher | `/winget/manifests/...`, `/scripts/publish-winget.ps1` |
-| One-Command Installer | PowerShell 5.1+ / PowerShell 7 | `/scripts/install-winnet.ps1` |
+| One-Command Release Installer | PowerShell 5.1+ / PowerShell 7 | `/scripts/install-release.ps1` |
+| Source-Build Installer | PowerShell 5.1+ / PowerShell 7 | `/scripts/install-winnet.ps1` |
 | Desktop Setup Installer | Inno Setup 6 (`WinNetControl-Setup-x64.exe`) | `/native/packaging/WinNetControl.iss` |
 | Automated Windows CI/Release | GitHub Actions (`windows-latest`) | `/.github/workflows/build-windows.yml` |
 
